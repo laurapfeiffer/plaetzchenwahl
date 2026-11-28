@@ -202,6 +202,7 @@ button, input { font: inherit; color: inherit; }
   transition: transform 120ms ease, filter 120ms ease;
 }
 .btn:hover { filter: brightness(1.06); }
+.btn[disabled] { opacity: 0.6; cursor: default; }
 .btn:active { transform: scale(0.97); }
 .btn.quiet { background: transparent; color: var(--pink); border: 1.5px solid var(--box-line); }
 .error { font-weight: 600; font-size: 1.0625rem; border-left: 4px solid currentColor; padding-left: 10px; }
@@ -447,9 +448,8 @@ button, input { font: inherit; color: inherit; }
 
       <section class="thanks" id="thanks" hidden aria-live="polite">
         <h2 id="thanks-title" tabindex="-1">Danke!</h2>
-        <p>Das sind deine Sterne:</p>
+        <p>Deine Sterne sind angekommen:</p>
         <ul class="recap" id="recap-thanks"></ul>
-        <p class="demo-note">Das ist eine Vorschau der Seite. Es wurde noch nichts gespeichert oder verschickt.</p>
         <div><button class="btn quiet" type="button" id="edit">Ändern</button></div>
       </section>
     </div>
@@ -717,9 +717,10 @@ button, input { font: inherit; color: inherit; }
       list.appendChild(li);
     });
   }
-  function setErrRate(show) {
-    document.querySelectorAll(".err-rate").forEach(function (e) { e.hidden = !show; });
+  function setErr(msg) {
+    document.querySelectorAll(".err-rate").forEach(function (e) { e.textContent = msg || ""; e.hidden = !msg; });
   }
+  function setErrRate(show) { setErr(show ? "Bewerte bitte mindestens eine Sorte." : ""); }
   function progress() {
     var n = COOKIES.filter(function (c) { return state.ratings[c.id] > 0; }).length;
     $("count").textContent = n + " von " + COOKIES.length + " bewertet";
@@ -801,7 +802,24 @@ button, input { font: inherit; color: inherit; }
   });
 
   /* ---------- Abschicken ---------- */
+  var ENDPOINT = "https://script.google.com/macros/s/AKfycbxGiNJLXg5COZ0lMcy71CdU1NHLhEwAjLc4QGki1UZ1-0EomXOR1c9t4bIuf-H85tgT/exec";
   var ballot = $("ballot"), thanks = $("thanks");
+  var sending = false;
+  function setSending(on) {
+    sending = on;
+    [$("send"), $("send-phone")].forEach(function (b) {
+      b.disabled = on;
+      b.textContent = on ? "Wird gesendet …" : "Abschicken";
+    });
+  }
+  function showThanks(name) {
+    $("thanks-title").textContent = "Danke, " + name + "!";
+    recap($("recap-thanks"));
+    ballot.hidden = true; thanks.hidden = false; page.classList.add("done");
+    deck.scrollLeft = 0;
+    $("thanks-title").focus();
+    if (!phone.matches) thanks.scrollIntoView({ block: "start" });
+  }
   function who() { return state.name === "Jemand anderes" ? state.other.trim() : state.name; }
   function jump(pageIndex, anchorId) {
     if (phone.matches) go(pageIndex); else $(anchorId).scrollIntoView({ block: "start" });
@@ -814,12 +832,26 @@ button, input { font: inherit; color: inherit; }
     setErrRate(!rated);
     if (!name) { jump(1, "s1"); return; }
     if (!rated) { jump(pages.length - 1, "s2"); return; }
-    $("thanks-title").textContent = "Danke, " + name + "!";
-    recap($("recap-thanks"));
-    ballot.hidden = true; thanks.hidden = false; page.classList.add("done");
-    deck.scrollLeft = 0;
-    $("thanks-title").focus();
-    if (!phone.matches) thanks.scrollIntoView({ block: "start" });
+    if (sending) return;
+    var ratings = {};
+    COOKIES.forEach(function (c) { if (state.ratings[c.id] > 0) ratings[c.id] = state.ratings[c.id]; });
+    setSending(true);
+    fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ name: name, ratings: ratings }),
+      redirect: "follow"
+    }).then(function (r) {
+      if (!r.ok) throw new Error("status " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || !j.ok) throw new Error("not ok");
+      setSending(false);
+      showThanks(name);
+    }).catch(function () {
+      setSending(false);
+      setErr("Das Abschicken hat nicht geklappt. Prüfe deine Internetverbindung und tippe noch einmal auf Abschicken.");
+    });
   });
   $("edit").addEventListener("click", function () {
     thanks.hidden = true; ballot.hidden = false; page.classList.remove("done");
