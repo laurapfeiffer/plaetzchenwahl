@@ -649,18 +649,17 @@ button, input { font: inherit; color: inherit; }
     }
   };
   PICS.sauresahne = function () {
-    var crystals = [[40, 54, 20], [52, 48, -30], [66, 50, 55], [78, 56, -15], [48, 62, 70], [60, 58, 10], [72, 64, -40], [36, 62, -60], [58, 68, 35], [84, 62, 25], [46, 70, -10], [68, 56, 80], [54, 54, -70], [76, 70, 15]];
+    var ring = '<circle cx="60" cy="62" r="25" fill="none" stroke-width="23"';
     var s = shadow(60, 101, 40, 6) +
-      '<ellipse cx="60" cy="82" rx="40" ry="17" fill="#C48B3E" filter="url(#f-bake)"/>' +
-      '<ellipse cx="60" cy="78" rx="39" ry="17" fill="#F0D79E"/>' +
-      '<ellipse cx="60" cy="74" rx="40" ry="17" fill="#C9944A"/>' +
-      '<ellipse cx="60" cy="70" rx="39" ry="17" fill="#F3DDA8"/>' +
-      '<ellipse cx="60" cy="66" rx="40" ry="17" fill="#C48B3E"/>' +
-      '<ellipse cx="60" cy="61" rx="40" ry="17" fill="url(#g-dough)" filter="url(#f-bake)"/>' +
-      '<ellipse cx="50" cy="55" rx="16" ry="5" fill="#fff" opacity=".35" filter="url(#f-soft)"/>';
-    crystals.forEach(function (c) {
-      s += '<rect x="' + (c[0] - 2.6) + '" y="' + (c[1] - 1.8) + '" width="5.2" height="3.6" rx="1.1" fill="#FFFFFF" stroke="#B98C4A" stroke-opacity=".45" stroke-width=".5" transform="rotate(' + c[2] + ' ' + c[0] + ' ' + c[1] + ')"/>';
-    });
+      ring + ' stroke="#B97F35" transform="translate(1.5 4)" filter="url(#f-bake)"/>' +
+      ring + ' stroke="#E9C582" filter="url(#f-bake)"/>' +
+      '<circle cx="60" cy="62" r="25" fill="none" stroke="#F6DFA9" stroke-width="13" filter="url(#f-bake)"/>' +
+      '<path d="M40 50A25 25 0 0 1 72 40" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round" filter="url(#f-soft)"/>';
+    for (var k = 0; k < 16; k++) {
+      var a = k / 16 * Math.PI * 2 + 0.2, r = 25 + (k % 3 - 1) * 5;
+      var x = 60 + Math.cos(a) * r, y = 62 + Math.sin(a) * r;
+      s += '<rect x="' + (x - 2.6).toFixed(1) + '" y="' + (y - 1.8).toFixed(1) + '" width="5.2" height="3.6" rx="1.1" fill="#FFFFFF" stroke="#B98C4A" stroke-opacity=".45" stroke-width=".5" transform="rotate(' + (k * 47 % 180) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
+    }
     return s;
   };
   function pic(id) {
