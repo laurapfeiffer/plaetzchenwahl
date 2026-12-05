@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plätzchen-Einkaufsplaner 2026</title>
+<style>
+/* Same world as the Weihnachtspost ballot: bordeaux carton, rose type, cream paper for the lists.
+   One column on the phone; from 900px the two shopping lists sit side by side. Works offline. */
+:root {
+  --box: #5B1124;
+  --card: #6A1B30;
+  --box-deep: #490C1C;
+  --box-line: #7C2B42;
+  --pink: #EE8FA5;
+  --label: #F1ADBC;
+  --on-label: #76112D;
+  --cream: #F7EEE2;
+  --ink: #2B0D15;
+  --ink-soft: #6E4A52;
+  --cream-soft: #E6C6CE;
+  --warn: #B4540A;
+  --ok: #2A6353;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-body: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--box); color: var(--cream); font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.45; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; line-height: 1.1; text-wrap: balance; }
+p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.page { max-width: 1120px; margin: 0 auto; padding: 28px 18px 48px; }
+.deck { display: flex; flex-direction: column; gap: 30px; }
+.jump, .pager, .dough .nr { display: none; }
+.btn.light { background: var(--label); color: var(--on-label); }
+.s-buyer .copied { color: var(--cream-soft); }
+.lbl { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--pink); }
+header { display: flex; flex-direction: column; gap: 10px; }
+header h1 { font-size: clamp(2rem, 7vw, 3.4rem); color: var(--pink); text-transform: uppercase; letter-spacing: 0.01em; }
+header p { color: var(--cream-soft); max-width: 40em; }
+
+section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+section > h2 { font-size: 1.75rem; color: var(--pink); }
+.hint { color: var(--cream-soft); font-size: 1rem; max-width: 44em; }
+
+/* Teige verteilen */
+.doughs { display: flex; flex-direction: column; gap: 10px; }
+.dough {
+  background: var(--card); border-radius: 18px; padding: 14px 16px;
+  display: grid; grid-template-columns: 1fr; gap: 10px;
+}
+.dough h3 { font-size: 1.25rem; }
+.dough .info { color: var(--cream-soft); font-size: 0.9375rem; }
+.dough .ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.seg { display: inline-flex; background: var(--box-deep); border-radius: 999px; padding: 4px; position: relative; align-self: flex-start; }
+.seg label { min-height: 42px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 999px; cursor: pointer; font-weight: 600; user-select: none; }
+.seg input:checked + label { background: var(--label); color: var(--on-label); }
+.seg input:focus-visible + label { outline: 3px solid var(--cream); outline-offset: 2px; }
+.mult { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9375rem; color: var(--cream-soft); }
+select { min-height: 42px; border-radius: 12px; border: 1.5px solid var(--box-line); background: var(--box-deep); padding: 0 10px; }
+.fixed { font-size: 0.9375rem; color: var(--cream-soft); background: var(--box-deep); border-radius: 999px; padding: 9px 16px; }
+
+/* Kennzahlen */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.stat { background: var(--card); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.stat .n { font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: var(--pink); font-variant-numeric: tabular-nums; }
+.stat .t { font-size: 0.9375rem; color: var(--cream-soft); }
+.stat.warn .n { color: #FFC37A; }
+
+/* Einkaufslisten auf Papier */
+.lists { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.list { color-scheme: light; background: var(--cream); color: var(--ink); border-radius: 18px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.list h3 { font-size: 1.5rem; color: var(--on-label); }
+.list .sub { color: var(--ink-soft); font-size: 0.9375rem; }
+.list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.list li { border-top: 1px solid #E3D2C4; }
+.list li label { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: start; padding: 10px 0; cursor: pointer; }
+.list li input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--on-label); }
+.list li .nm { font-weight: 600; overflow-wrap: anywhere; }
+.list li .dt { display: block; font-weight: 400; font-size: 0.875rem; color: var(--ink-soft); }
+.list li .qt { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; text-align: right; }
+.list li.done .nm, .list li.done .qt { text-decoration: line-through; color: var(--ink-soft); }
+.list h4 { margin: 8px 0 0; font-family: var(--font-body); font-size: 0.8125rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-soft); }
+.list .small { font-size: 0.9375rem; color: var(--ink-soft); }
+.btn { align-self: flex-start; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--on-label); color: var(--cream); font-weight: 600; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--pink); border: 1.5px solid var(--box-line); }
+.copied { font-size: 0.9375rem; color: var(--ok); min-height: 1.4em; }
+
+/* Tabellen */
+.scroll { overflow-x: auto; border-radius: 14px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--box-line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); }
+thead th { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pink); vertical-align: bottom; white-space: normal; min-width: 5.5em; }
+td.flag { color: #FFC37A; font-weight: 600; text-align: left; white-space: normal; }
+td.fine { color: var(--cream-soft); text-align: left; }
+tr.total td { font-weight: 700; border-bottom: 0; }
+details { background: var(--card); border-radius: 18px; padding: 4px 16px; }
+details summary { cursor: pointer; padding: 12px 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; color: var(--pink); }
+details .inner { padding: 4px 0 16px; display: flex; flex-direction: column; gap: 12px; }
+details .scroll { background: var(--box-deep); }
+details th:first-child, details td:first-child { background: var(--box-deep); }
+.packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 18px; }
+.packs label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.9375rem; }
+.packs input { width: 5.5em; min-height: 40px; border-radius: 10px; border: 1.5px solid var(--box-line); background: var(--box-deep); padding: 0 8px; text-align: right; }
+
+@media (min-width: 700px) {
+  .dough { grid-template-columns: 1fr auto; align-items: center; }
+}
+/* Handy: eine Seite pro Schritt, seitlich blättern */
+@media (max-width: 699.98px) {
+  html, body { height: 100%; overflow: hidden; overflow: clip; }
+  .page { height: 100%; max-width: none; padding: 14px 0 0; display: flex; flex-direction: column; gap: 10px; }
+  .deck {
+    flex: 1; min-height: 0; position: relative;
+    flex-direction: row; gap: 0;
+    overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  .deck::-webkit-scrollbar { display: none; }
+  .s-doughs, #doughs, .s-lists, #lists { display: contents; }
+  .s-doughs > h2, .s-doughs > .hint, .s-lists > h2 { display: none; }
+  header, .dough, .s-buyer, #stats, .list, .s-over, details {
+    flex: 0 0 calc(100% - 36px); margin: 0 18px 6px; min-width: 0;
+    scroll-snap-align: center; scroll-snap-stop: always;
+    overflow-y: auto; position: relative;
+  }
+  header, .s-buyer, .s-over { background: var(--card); border-radius: 22px; padding: 24px 20px; }
+  header { justify-content: center; gap: 16px; }
+  .jump { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .jump .btn { align-self: stretch; min-height: 54px; }
+  .dough { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 24px 20px; border-radius: 22px; }
+  .dough .nr { display: block; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--pink); margin-bottom: 8px; }
+  .dough h3 { font-size: 1.9rem; }
+  .dough .info { font-size: 1.0625rem; margin-top: 6px; }
+  .dough .ctl { flex-direction: column; align-items: stretch; gap: 16px; }
+  .dough .seg, .s-buyer .seg { display: flex; align-self: stretch; flex-direction: column; border-radius: 20px; }
+  .seg label { justify-content: center; min-height: 56px; font-size: 1.125rem; border-radius: 16px; }
+  .fixed { text-align: center; padding: 14px; }
+  .mult { justify-content: space-between; font-size: 1rem; }
+  .mult select { min-height: 48px; min-width: 9em; }
+  #stats { display: flex; flex-direction: column; justify-content: center; }
+  .list { border-radius: 22px; }
+  details { padding: 6px 18px; }
+  .pager { display: flex; flex-direction: column; gap: 10px; padding: 2px 18px 14px; }
+  .pager .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .pager .pos { font-size: 0.9375rem; color: var(--cream-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pager .btn { min-height: 52px; min-width: 6em; align-self: auto; }
+  .pager .btn[disabled] { visibility: hidden; }
+  .meter { height: 6px; border-radius: 3px; background: var(--box-deep); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--pink); transition: width 200ms ease; }
+}
+@media (min-width: 900px) {
+  .page { padding: 44px 32px 64px; }
+  .lists { grid-template-columns: 1fr 1fr; }
+}
+@media print {
+  body { background: #fff; color: #000; }
+  header, .noprint, details, .stats { display: none !important; }
+  .page { padding: 0; }
+  .list { border: 1px solid #999; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+ <div class="deck" id="deck">
+
+  <header>
+    <div class="lbl">Weihnachtspost 2026 · Backplan</div>
+    <h1>Einkaufsplaner</h1>
+    <p>Legt fest, wer welchen Teig am Vortag macht. Die Seite rechnet daraus zwei Einkaufslisten in ganzen Packungen und zeigt, wo die Aufteilung eine Packung mehr kostet als nötig.</p>
+    <div class="jump noprint">
+      <button class="btn light" type="button" id="jump-doughs">Teige verteilen</button>
+      <button class="btn ghost" type="button" id="jump-lists">Direkt zu den Listen</button>
+    </div>
+  </header>
+
+  <section class="noprint s-doughs" aria-labelledby="h-teige">
+    <h2 id="h-teige">Wer macht welchen Teig?</h2>
+    <p class="hint">Vorbereitet wird immer nur der Teig. Füllungen, Glasuren und alles zum Bestreichen landen beim Backtag.</p>
+    <div class="doughs" id="doughs"></div>
+  </section>
+
+  <section class="noprint s-buyer" aria-labelledby="h-backtag">
+    <h2 id="h-backtag">Wer kauft für den Backtag ein?</h2>
+    <p class="hint">Zuerst werden die Reste aus euren angebrochenen Packungen verplant. Was dann noch fehlt, kauft:</p>
+    <div class="seg" id="buyer" role="radiogroup" aria-label="Backtag-Einkauf">
+      <input class="sr-only" type="radio" name="buyer" id="buyer-split" value="split"><label for="buyer-split">Beide, aufgeteilt</label>
+      <input class="sr-only" type="radio" name="buyer" id="buyer-L" value="L"><label for="buyer-L">Laura</label>
+      <input class="sr-only" type="radio" name="buyer" id="buyer-A" value="A"><label for="buyer-A">Anna</label>
+    </div>
+    <p class="hint">Eure Auswahl bleibt nur auf diesem Gerät gespeichert. Mit dem Link bekommt deine Schwester denselben Plan.</p>
+    <button class="btn light" type="button" id="share">Plan als Link kopieren</button>
+    <div class="copied" id="share-msg" aria-live="polite"></div>
+  </section>
+
+  <section class="s-lists" aria-labelledby="h-listen">
+    <h2 id="h-listen">Eure Einkaufslisten</h2>
+    <div class="stats" id="stats"></div>
+    <div class="lists" id="lists"></div>
+  </section>
+
+  <section class="noprint s-over" aria-labelledby="h-ueber">
+    <h2 id="h-ueber">Packungen im Überblick</h2>
+    <p class="hint">Bedarf und Kauf pro Zutat. Markiert ist, wo ihr durch die Aufteilung mehr kauft, als bei einem gemeinsamen Einkauf nötig wäre.</p>
+    <div class="scroll"><table id="overview"></table></div>
+  </section>
+
+  <details>
+    <summary>Alle Mengen pro Sorte</summary>
+    <div class="inner">
+      <p class="hint">Einfache Menge jedes Rezepts, mal dem gewählten Faktor. Die Stückzahl ist die Angabe aus dem Rezept, soweit eine dabei stand.</p>
+      <div class="scroll"><table id="matrix"></table></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Packungsgrößen ändern</summary>
+    <div class="inner">
+      <p class="hint">Die Größen sind Annahmen, außer Butter mit 500 g. Tragt ein, was euer Laden führt. 0 bedeutet: wird nicht in Packungen gerechnet.</p>
+      <div class="packs" id="packs"></div>
+      <button class="btn ghost" type="button" id="reset">Alles zurücksetzen</button>
+    </div>
+  </details>
+
+ </div>
+
+  <nav class="pager noprint" id="pager" aria-label="Seiten blättern">
+    <div class="meter" aria-hidden="true"><i id="pager-meter"></i></div>
+    <div class="row">
+      <button class="btn ghost" type="button" id="prev">Zurück</button>
+      <span class="pos" id="pos" aria-live="polite"></span>
+      <button class="btn light" type="button" id="next">Weiter</button>
+    </div>
+  </nav>
+</div>
+
+<script>
+(function () {
+  var DATA = {"ingredients": {"mehl": {"name": "Mehl", "unit": "g", "pack": 1000}, "butter": {"name": "Butter", "unit": "g", "pack": 500}, "margarine": {"name": "Margarine", "unit": "g", "pack": 500}, "zucker": {"name": "Zucker", "unit": "g", "pack": 1000}, "puderzucker": {"name": "Puderzucker", "unit": "g", "pack": 250}, "vanillezucker": {"name": "Vanillezucker", "unit": "P.", "pack": 1}, "eier": {"name": "Eier", "unit": "Stück", "pack": 10}, "marzipan": {"name": "Marzipan-Rohmasse", "unit": "g", "pack": 200}, "mandeln_gem": {"name": "Gemahlene Mandeln", "unit": "g", "pack": 200}, "mandeln_gehackt": {"name": "Gehackte Mandeln", "unit": "g", "pack": 200}, "mandeln_ganz": {"name": "Ganze Mandeln (blanchiert)", "unit": "g", "pack": 200}, "haselnuss_gem": {"name": "Gemahlene Haselnüsse", "unit": "g", "pack": 200}, "puddingpulver": {"name": "Puddingpulver", "unit": "g", "pack": 37}, "schoko_raspel": {"name": "Geraspelte Schokolade", "unit": "g", "pack": 100}, "nussnougat": {"name": "Nuss-Nougat (schnittfest)", "unit": "g", "pack": 200}, "kuvertuere_zb": {"name": "Zartbitter-Kuvertüre", "unit": "g", "pack": 200}, "kuchenglasur": {"name": "Kuchenglasur (Kakao oder Zartbitter)", "unit": "g", "pack": 150}, "vollmilch": {"name": "Vollmilchschokolade", "unit": "g", "pack": 100}, "weisse_schoko": {"name": "Weiße Schokolade", "unit": "g", "pack": 100}, "staerke": {"name": "Speisestärke", "unit": "g", "pack": 400}, "saure_sahne": {"name": "Saure Sahne", "unit": "g", "pack": 200}, "milch": {"name": "Milch", "unit": "ml", "pack": 1000}, "knusperbrot": {"name": "Knusperbrot (Filinchen)", "unit": "g", "pack": 75}, "bueno_creme": {"name": "Bueno-Creme", "unit": "g", "pack": 200}, "gelee": {"name": "Gelee oder Konfitüre ohne Stücke", "unit": "g", "pack": 250}, "nn_creme": {"name": "Nuss-Nougat-Creme", "unit": "g", "pack": 400}, "hagelzucker": {"name": "Hagelzucker", "unit": "g", "pack": 250}, "backpulver": {"name": "Backpulver", "unit": "TL", "pack": 0}, "salz": {"name": "Salz", "unit": "Prise", "pack": 0}, "zitrone": {"name": "Zitrone", "unit": "Spritzer", "pack": 0}, "vanille": {"name": "Vanille (gemahlen oder Mark)", "unit": "Msp.", "pack": 0}, "kokosoel": {"name": "Kokosöl", "unit": "TL", "pack": 0}}, "recipes": [{"id": "butter", "name": "Butterplätzchen", "yield": "", "bake": "Temperatur und Backzeit stehen im Rezept von 2025 nicht.", "dough_note": "Aus diesem Teig werden auch die Spitzbuben gemacht.", "groups": [{"label": "Teig", "phase": "teig", "items": [["butter", 250, "250 g", "Butter"], ["zucker", 250, "250 g", "Zucker (oder Puderzucker)"], ["vanillezucker", 1, "1 P.", "Vanillezucker"], ["ei", 2, "2", "Eier"], ["mehl", 500, "500 g", "Mehl"], ["backpulver", 2, "2 gestr. TL", "Backpulver"], ["zitrone", 1, "1 Spritzer", "Zitrone"]]}, {"label": "Zum Bestreichen", "phase": "fertig", "items": [["eigelb", 2, "2", "Eigelb"]]}]}, {"id": "spitzbuben", "name": "Spitzbuben", "yield": "", "bake": "", "uses_dough": "butter", "groups": [{"label": "Teig", "phase": "info", "items": [[null, 0, "", "Butterplätzchen-Teig (siehe dort)"]]}, {"label": "Füllung (Mengen geschätzt)", "phase": "fertig", "items": [["gelee", 100, "ca. 100 g", "Erdbeergelee"], ["nn_creme", 100, "ca. 100 g", "Nuss-Nougat-Creme"], ["puderzucker", 30, "ca. 30 g", "Puderzucker zum Bestäuben"]]}]}, {"id": "bethmaennchen", "name": "Bethmännchen", "yield": "", "bake": "150 Grad, 15-20 Minuten", "groups": [{"label": "Teig", "phase": "teig", "items": [["marzipan", 250, "250 g", "Marzipan-Rohmasse"], ["puderzucker", 80, "80 g", "Puderzucker"], ["mehl", 40, "40 g", "Mehl"], ["eiweiss", 1, "1", "Eiweiß"], ["mandeln_gem", 65, "65 g", "gemahlene Mandeln"]]}, {"label": "Zum Verzieren", "phase": "fertig", "items": [["mandeln_ganz", 50, "50 g", "Mandeln"], ["eigelb", 1, "1", "Eigelb"], [null, 0, "1 EL", "Wasser"]]}]}, {"id": "pudding", "name": "Pudding-Plätzchen", "yield": "", "bake": "180 Grad, 10 Minuten", "groups": [{"label": "Teig", "phase": "teig", "items": [["puderzucker", 100, "100 g", "Puderzucker"], ["puddingpulver", 100, "100 g", "Puddingpulver (Schokolade oder Vanille)"], ["mehl", 250, "250 g", "Mehl"], ["butter", 250, "250 g", "Butter"], ["vanillezucker", 1, "1 P.", "Vanillezucker"]]}]}, {"id": "nussmakronen", "name": "Nussmakronen", "yield": "", "bake": "160 Grad, 25 Minuten", "fresh": true, "groups": [{"label": "Masse", "phase": "teig", "items": [["eiweiss", 3, "3", "Eiweiß"], ["zucker", 250, "250 g", "Zucker"], ["vanillezucker", 1, "1 P.", "Vanillezucker"], ["schoko_raspel", 125, "125 g", "geraspelte Schokolade"], ["mandeln_gehackt", 250, "250 g", "gehackte Mandeln"]]}]}, {"id": "nougat", "name": "Nougatplätzchen", "yield": "", "bake": "180 Grad, 15 Minuten", "groups": [{"label": "Teig", "phase": "teig", "items": [["mehl", 250, "250 g", "Mehl"], ["backpulver", 1, "1 TL", "Backpulver"], ["zucker", 75, "75 g", "Zucker"], ["vanillezucker", 1, "1 P.", "Vanillezucker"], ["milch", 30, "2 EL", "Milch"], ["margarine", 150, "150 g", "Margarine"]]}, {"label": "Füllung", "phase": "fertig", "items": [["nussnougat", 100, "100 g", "Nuss-Nougat"]]}, {"label": "Glasur", "phase": "fertig", "items": [["kuvertuere_zb", 150, "150 g", "Zartbitter-Kuvertüre"]]}]}, {"id": "kipferl", "name": "Vanillekipferl", "yield": "70-80 Stück", "bake": "180 Grad (Heißluft 160), 10-11 Minuten", "groups": [{"label": "Teig", "phase": "teig", "items": [["mehl", 280, "280 g", "Mehl"], ["butter", 210, "210 g", "weiche Butter"], ["mandeln_gem", 100, "100 g", "gemahlene Mandeln"], ["puderzucker", 70, "70 g", "Puderzucker"], ["vanillezucker", 2, "2 P.", "Vanillezucker"]]}, {"label": "Zum Bestreuen", "phase": "fertig", "items": [["puderzucker", 50, "50 g", "Puderzucker"], ["vanillezucker", 1, "1 P.", "Vanillezucker"]]}]}, {"id": "spaghettieis", "name": "Spaghetti-Eis-Plätzchen", "yield": "ca. 20 Stück", "bake": "180 Grad Ober-/Unterhitze, ca. 12 Minuten", "groups": [{"label": "Teig", "phase": "teig", "items": [["butter", 90, "90 g", "weiche Butter"], ["zucker", 100, "100 g", "feiner Zucker"], ["milch", 20, "20 ml", "Milch (am besten Sojamilch)"], ["mehl", 160, "160 g", "Mehl"], ["staerke", 15, "15 g", "Speisestärke"], ["vanille", 1, "1 Msp.", "Vanille"]]}, {"label": "Außerdem (Mengen geschätzt)", "phase": "fertig", "items": [["gelee", 80, "ca. 80 g", "Himbeer- oder Erdbeergelee"], ["weisse_schoko", 30, "ca. 30 g", "weiße Schokolade"]]}]}, {"id": "bueno", "name": "Kinder-Bueno-Plätzchen", "yield": "30 Stück", "bake": "180 Grad Ober-/Unterhitze, 16-18 Minuten", "groups": [{"label": "Teig", "phase": "teig", "items": [["mehl", 145, "145 g", "Mehl"], ["haselnuss_gem", 50, "50 g", "gemahlene Haselnüsse"], ["backpulver", 0.5, "1/2 TL", "Backpulver"], ["puderzucker", 45, "45 g", "Puderzucker"], ["butter", 100, "100 g", "Butter"], ["milch", 5, "1 TL", "kalte Milch"], ["vanillezucker", 1, "1 P.", "Vanillezucker"], ["salz", 1, "1 Prise", "Salz"]]}, {"label": "Außerdem", "phase": "fertig", "items": [["knusperbrot", 75, "75 g", "Knusperbrot (Filinchen)"], ["kuchenglasur", 100, "100 g", "Kuchenglasur"], ["vollmilch", 25, "25 g", "Vollmilchschokolade"], ["kokosoel", 0.25, "1/4 TL", "Kokosöl"], ["bueno_creme", 100, "100 g", "Bueno-Creme"]]}]}, {"id": "sauresahne", "name": "Saure-Sahne-Plätzchen", "yield": "45 Stück", "bake": "180 Grad (Umluft 160), ca. 10 Minuten", "groups": [{"label": "Teig", "phase": "teig", "items": [["mehl", 250, "250 g", "Mehl"], ["puderzucker", 50, "50 g", "Puderzucker"], ["salz", 1, "1 Prise", "Salz"], ["butter", 150, "150 g", "kalte Butter"], ["saure_sahne", 100, "100 g", "saure Sahne"]]}, {"label": "Zum Bestreichen", "phase": "fertig", "items": [["ei", 1, "1", "Ei (Gr. M)"], ["hagelzucker", 50, "ca. 50 g", "Hagelzucker"]]}]}]};
+  var ING = DATA.ingredients, REC = DATA.recipes;
+  var PEOPLE = { L: "Laura", A: "Anna" };
+  var KEY = "plaetzchenplaner2026";
+  var DOUGHS = REC.filter(function (r) { return !r.uses_dough; });
+
+  var state = { assign: {}, mult: {}, buyer: "split", packs: {}, checked: { L: {}, A: {} } };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.assign) state = Object.assign(state, saved); } catch (e) {}
+  function b64(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function unb64(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
+  try {
+    if (location.hash.indexOf("#p-") === 0) {
+      var sh = JSON.parse(unb64(location.hash.slice(3)));
+      state.assign = sh.a || {}; state.mult = sh.m || {}; state.buyer = sh.b || "split"; state.packs = sh.p || {};
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function num(v) { var r = Math.round(v * 100) / 100; return String(r).replace(".", ","); }
+  function pack(k) { var p = state.packs[k]; return (p == null || isNaN(p)) ? ING[k].pack : p; }
+  function amount(k, v) { var u = ING[k].unit; return num(v) + (u === "g" || u === "ml" ? " " + u : " " + u); }
+  function packText(k, n) {
+    var p = pack(k), u = ING[k].unit;
+    if (u === "P.") return n + " P.";
+    if (u === "Stück") return n + " × " + p + "er";
+    return n + " × " + num(p) + " " + u;
+  }
+  function mult(id) { return state.mult[id] || 1; }
+  function where(id) { return state.assign[id] || "B"; }
+
+  /* ---------- Rechnen ---------- */
+  function compute() {
+    var need = { L: {}, A: {}, B: {} }, eggs = { L: {}, A: {}, B: {} }, per = {};
+    REC.forEach(function (r) {
+      var m = mult(r.id); per[r.id] = {};
+      r.groups.forEach(function (g) {
+        if (g.phase === "info") return;
+        var b = g.phase === "teig" ? where(r.id) : "B";
+        g.items.forEach(function (it) {
+          var k = it[0]; if (!k) return;
+          var v = it[1] * m;
+          per[r.id][k] = (per[r.id][k] || 0) + v;
+          if (k === "ei" || k === "eigelb" || k === "eiweiss") eggs[b][k] = (eggs[b][k] || 0) + v;
+          else need[b][k] = (need[b][k] || 0) + v;
+        });
+      });
+    });
+    ["L", "A", "B"].forEach(function (b) {
+      var e = eggs[b], n = (e.ei || 0) + Math.max(e.eigelb || 0, e.eiweiss || 0);
+      if (n > 0) need[b].eier = n;
+    });
+    var rows = [], count = { L: 0, A: 0 };
+    Object.keys(ING).forEach(function (k) {
+      var nL = need.L[k] || 0, nA = need.A[k] || 0, nB = need.B[k] || 0, tot = nL + nA + nB;
+      if (tot <= 0) return;
+      var p = pack(k), row = { k: k, nL: nL, nA: nA, nB: nB, tot: tot, p: p };
+      if (p > 0) {
+        var c = function (x) { return Math.max(0, Math.ceil(x / p - 1e-9)); };
+        row.own = { L: c(nL), A: c(nA) };
+        row.buy = { L: row.own.L, A: row.own.A };
+        var left = row.buy.L * p - nL + row.buy.A * p - nA;
+        var extra = c(Math.max(0, nB - left));
+        for (var i = 0; i < extra; i++) {
+          var who = state.buyer === "split" ? (count.L + row.buy.L <= count.A + row.buy.A ? "L" : "A") : state.buyer;
+          row.buy[who]++;
+        }
+        count.L += row.buy.L; count.A += row.buy.A;
+        row.min = c(tot);
+        row.over = row.buy.L + row.buy.A - row.min;
+        row.rest = (row.buy.L + row.buy.A) * p - tot;
+        row.bring = { L: row.buy.L * p - nL, A: row.buy.A * p - nA };
+      }
+      rows.push(row);
+    });
+    return { rows: rows, per: per, eggs: eggs };
+  }
+
+  /* ---------- Teige ---------- */
+  function renderDoughs() {
+    var box = $("doughs"); box.textContent = "";
+    REC.forEach(function (r) {
+      var d = el("div", "dough");
+      var left = el("div");
+      left.appendChild(el("div", "nr", "Teig " + (REC.indexOf(r) + 1) + " von " + REC.length));
+      left.appendChild(el("h3", null, r.uses_dough ? r.name + " (Füllung)" : (r.id === "butter" ? "Butterplätzchen-Teig" : r.name)));
+      var info = [];
+      info.push(r.yield ? "laut Rezept " + r.yield : "Stückzahl nicht angegeben");
+      if (r.dough_note) info.push("reicht auch für die Spitzbuben");
+      if (r.uses_dough) info.push("aus dem Butterplätzchen-Teig");
+      if (r.fresh) info.push("Eischnee, besser frisch am Backtag");
+      left.appendChild(el("div", "info", info.join(" · ")));
+      d.appendChild(left);
+      var ctl = el("div", "ctl");
+      if (r.uses_dough) {
+        ctl.appendChild(el("span", "fixed", "Backtag"));
+      } else {
+        var seg = el("div", "seg"); seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", r.name);
+        [["L", "Laura"], ["A", "Anna"], ["B", "Backtag"]].forEach(function (o) {
+          var id = "as-" + r.id + "-" + o[0];
+          var inp = el("input", "sr-only"); inp.type = "radio"; inp.name = "as-" + r.id; inp.id = id; inp.checked = where(r.id) === o[0];
+          inp.addEventListener("change", function () { state.assign[r.id] = o[0]; save(); render(); });
+          var lab = el("label", null, o[1]); lab.htmlFor = id;
+          seg.appendChild(inp); seg.appendChild(lab);
+        });
+        ctl.appendChild(seg);
+      }
+      var ml = el("label", "mult"); ml.htmlFor = "mu-" + r.id; ml.appendChild(el("span", null, "Menge"));
+      var sel = el("select"); sel.id = "mu-" + r.id;
+      [[0.5, "halb"], [1, "einfach"], [1.5, "anderthalb"], [2, "doppelt"]].forEach(function (o) {
+        var op = el("option", null, o[1]); op.value = o[0]; if (mult(r.id) === o[0]) op.selected = true; sel.appendChild(op);
+      });
+      sel.addEventListener("change", function () { state.mult[r.id] = parseFloat(sel.value); save(); render(); });
+      ml.appendChild(sel); ctl.appendChild(ml);
+      d.appendChild(ctl);
+      box.appendChild(d);
+    });
+  }
+
+  /* ---------- Listen ---------- */
+  function listText(who, res) {
+    var out = ["Einkauf " + PEOPLE[who] + " (Plätzchen 2026)"];
+    res.rows.forEach(function (r) { if (r.p > 0 && r.buy[who] > 0) out.push("- " + ING[r.k].name + ": " + packText(r.k, r.buy[who])); });
+    var small = res.rows.filter(function (r) { return !(r.p > 0) && (who === "L" ? r.nL : r.nA) > 0; }).map(function (r) { return ING[r.k].name; });
+    if (small.length) out.push("Im Haus prüfen: " + small.join(", "));
+    return out.join("\n");
+  }
+  function renderLists(res) {
+    var box = $("lists"); box.textContent = "";
+    ["L", "A"].forEach(function (who) {
+      var card = el("div", "list");
+      card.appendChild(el("h3", null, PEOPLE[who]));
+      var mine = DOUGHS.filter(function (r) { return where(r.id) === who; }).map(function (r) { return r.id === "butter" ? "Butterplätzchen-Teig" : r.name; });
+      card.appendChild(el("p", "sub", mine.length ? "Bereitet vor: " + mine.join(", ") : "Bereitet keinen Teig vor."));
+      var ul = el("ul"), any = false;
+      res.rows.forEach(function (r) {
+        if (!(r.p > 0) || r.buy[who] === 0) return;
+        any = true;
+        var own = who === "L" ? r.nL : r.nA;
+        var li = el("li"), lab = el("label"), cb = el("input"); cb.type = "checkbox"; cb.id = "ck-" + who + "-" + r.k;
+        cb.checked = !!state.checked[who][r.k]; li.classList.toggle("done", cb.checked);
+        cb.addEventListener("change", function () { state.checked[who][r.k] = cb.checked; li.classList.toggle("done", cb.checked); save(); });
+        var nm = el("span", "nm", ING[r.k].name), parts = [];
+        if (own > 0) parts.push(amount(r.k, own) + " für die eigenen Teige");
+        if (r.bring[who] > 1e-9) parts.push(amount(r.k, r.bring[who]) + " bleiben für den Backtag");
+        nm.appendChild(el("span", "dt", parts.join(" · ")));
+        lab.appendChild(cb); lab.appendChild(nm); lab.appendChild(el("span", "qt", packText(r.k, r.buy[who])));
+        li.appendChild(lab); ul.appendChild(li);
+      });
+      if (any) card.appendChild(ul); else card.appendChild(el("p", "small", "Nichts zu kaufen."));
+      var small = res.rows.filter(function (r) { return !(r.p > 0) && (who === "L" ? r.nL : r.nA) > 0; });
+      if (small.length) {
+        card.appendChild(el("h4", null, "Für die eigenen Teige im Haus prüfen"));
+        card.appendChild(el("p", "small", small.map(function (r) { return ING[r.k].name + " (" + amount(r.k, who === "L" ? r.nL : r.nA) + ")"; }).join(", ")));
+      }
+      var msg = el("div", "copied"); msg.setAttribute("aria-live", "polite");
+      var btn = el("button", "btn noprint", "Liste kopieren"); btn.type = "button";
+      btn.addEventListener("click", function () {
+        var t = listText(who, res);
+        var done = function () { msg.textContent = "Kopiert. Jetzt in eine Nachricht einfügen."; };
+        var fallback = function () {
+          var ta = el("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); } catch (e) { msg.textContent = "Kopieren ging nicht. Bitte die Liste von Hand markieren."; }
+          ta.remove();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+      });
+      card.appendChild(btn); card.appendChild(msg);
+      box.appendChild(card);
+    });
+    var pool = res.rows.filter(function (r) { return !(r.p > 0) && r.nB > 0; });
+    if (pool.length) {
+      var c = el("div", "list");
+      c.appendChild(el("h3", null, "Backtag: Kleinmengen"));
+      c.appendChild(el("p", "small", "Wird nicht in Packungen gerechnet, sollte aber da sein: " + pool.map(function (r) { return ING[r.k].name + " (" + amount(r.k, r.nB) + ")"; }).join(", ") + "."));
+      box.appendChild(c);
+    }
+  }
+
+  function renderStats(res) {
+    var box = $("stats"); box.textContent = "";
+    var pk = res.rows.filter(function (r) { return r.p > 0; });
+    var over = pk.reduce(function (s, r) { return s + r.over; }, 0);
+    var b = pk.filter(function (r) { return r.k === "butter"; })[0];
+    function stat(n, t, warn) { var d = el("div", "stat" + (warn ? " warn" : "")); d.appendChild(el("div", "n", n)); d.appendChild(el("div", "t", t)); box.appendChild(d); }
+    if (b) stat(amount("butter", b.tot), "Butter insgesamt. Ihr kauft " + (b.buy.L + b.buy.A) + " Packungen, nötig wären " + b.min + ".", b.over > 0);
+    stat(String(over), over === 0 ? "Packungen zu viel. Besser geht es mit dieser Aufteilung nicht." : (over === 1 ? "Packung" : "Packungen") + " mehr als bei einem gemeinsamen Einkauf. Welche, steht im Überblick.", over > 0);
+    var e = res.rows.filter(function (r) { return r.k === "eier"; })[0];
+    if (e) stat(num(e.tot), "Eier insgesamt. Eigelb und Eiweiß sind eingerechnet: getrennte Eier zählen einmal.");
+  }
+
+  function renderOverview(res) {
+    var t = $("overview"); t.textContent = "";
+    var h = el("thead"), hr = el("tr");
+    ["Zutat", "Bedarf gesamt", "Laura kauft", "Anna kauft", "Bleibt übrig", "Hinweis"].forEach(function (x) { hr.appendChild(el("th", null, x)); });
+    h.appendChild(hr); t.appendChild(h);
+    var body = el("tbody");
+    res.rows.forEach(function (r) {
+      if (!(r.p > 0)) return;
+      var tr = el("tr");
+      tr.appendChild(el("td", null, ING[r.k].name));
+      tr.appendChild(el("td", null, amount(r.k, r.tot)));
+      tr.appendChild(el("td", null, r.buy.L ? packText(r.k, r.buy.L) : "–"));
+      tr.appendChild(el("td", null, r.buy.A ? packText(r.k, r.buy.A) : "–"));
+      tr.appendChild(el("td", null, amount(r.k, r.rest)));
+      tr.appendChild(r.over > 0 ? el("td", "flag", r.over + (r.over === 1 ? " Packung" : " Packungen") + " mehr als nötig") : el("td", "fine", "passt"));
+      body.appendChild(tr);
+    });
+    t.appendChild(body);
+  }
+
+  function renderMatrix(res) {
+    var t = $("matrix"); t.textContent = "";
+    var h = el("thead"), hr = el("tr"); hr.appendChild(el("th", null, "Zutat"));
+    REC.forEach(function (r) { hr.appendChild(el("th", null, r.name)); });
+    hr.appendChild(el("th", null, "Gesamt")); h.appendChild(hr); t.appendChild(h);
+    var body = el("tbody");
+    var yr = el("tr"); yr.appendChild(el("td", null, "Stückzahl laut Rezept"));
+    REC.forEach(function (r) { yr.appendChild(el("td", null, r.yield ? r.yield.replace(" Stück", "") + (mult(r.id) !== 1 ? " × " + num(mult(r.id)) : "") : "–")); });
+    yr.appendChild(el("td", null, "")); body.appendChild(yr);
+    var keys = Object.keys(ING).filter(function (k) { return k !== "eier"; });
+    var extra = { ei: { name: "Eier (ganz)", unit: "Stück" }, eigelb: { name: "Eigelb", unit: "Stück" }, eiweiss: { name: "Eiweiß", unit: "Stück" } };
+    keys.concat(["ei", "eigelb", "eiweiss"]).forEach(function (k) {
+      var meta = ING[k] || extra[k], sum = 0, tr = el("tr");
+      tr.appendChild(el("td", null, meta.name + " (" + meta.unit + ")"));
+      REC.forEach(function (r) { var v = res.per[r.id][k] || 0; sum += v; tr.appendChild(el("td", null, v ? num(v) : "")); });
+      if (!sum) return;
+      tr.appendChild(el("td", null, num(sum))); tr.lastChild.style.fontWeight = "700";
+      body.appendChild(tr);
+    });
+    t.appendChild(body);
+  }
+
+  function renderPacks() {
+    var box = $("packs"); box.textContent = "";
+    Object.keys(ING).forEach(function (k) {
+      var lab = el("label"); lab.htmlFor = "pk-" + k; lab.appendChild(el("span", null, ING[k].name + " (" + ING[k].unit + ")"));
+      var inp = el("input"); inp.type = "number"; inp.min = "0"; inp.step = "any"; inp.id = "pk-" + k; inp.value = pack(k);
+      inp.addEventListener("change", function () { var v = parseFloat(inp.value); state.packs[k] = isNaN(v) || v < 0 ? 0 : v; save(); render(true); });
+      lab.appendChild(inp); box.appendChild(lab);
+    });
+  }
+
+  function render(keepPacks) {
+    var res = compute();
+    renderStats(res); renderLists(res); renderOverview(res); renderMatrix(res);
+    if (!keepPacks) renderPacks();
+    showPos();
+    return res;
+  }
+
+  /* ---------- Blättern auf dem Handy ---------- */
+  var deck = $("deck"), phone = window.matchMedia("(max-width: 699.98px)"), calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var current = 0;
+  function pages() { return Array.prototype.slice.call(deck.querySelectorAll("header, .dough, .s-buyer, #stats, .list, .s-over, details")); }
+  function showPos() {
+    var n = pages().length; if (current > n - 1) current = n - 1;
+    $("pos").textContent = "Seite " + (current + 1) + " von " + n;
+    $("pager-meter").style.width = ((current + 1) / n * 100) + "%";
+    $("prev").disabled = current === 0; $("next").disabled = current === n - 1;
+  }
+  function go(i) {
+    var n = pages().length; current = Math.max(0, Math.min(n - 1, i));
+    deck.scrollTo({ left: current * deck.clientWidth, behavior: calm.matches ? "auto" : "smooth" });
+    showPos();
+  }
+  var ticking = false;
+  deck.addEventListener("scroll", function () {
+    if (ticking || !phone.matches) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var i = Math.round(deck.scrollLeft / Math.max(1, deck.clientWidth));
+      if (i !== current && i >= 0 && i < pages().length) { current = i; showPos(); }
+    });
+  });
+  $("prev").addEventListener("click", function () { go(current - 1); });
+  $("next").addEventListener("click", function () { go(current + 1); });
+  $("jump-doughs").addEventListener("click", function () { go(1); });
+  $("jump-lists").addEventListener("click", function () { var p = pages(), i = p.indexOf(document.querySelector(".list")); go(i < 0 ? 0 : i); });
+  document.addEventListener("keydown", function (ev) {
+    if (!phone.matches) return;
+    var t = ev.target && ev.target.tagName; if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA") return;
+    if (ev.key === "ArrowRight") go(current + 1);
+    if (ev.key === "ArrowLeft") go(current - 1);
+  });
+  $("share").addEventListener("click", function () {
+    var link = location.href.split("#")[0] + "#p-" + b64(JSON.stringify({ a: state.assign, m: state.mult, b: state.buyer, p: state.packs }));
+    var msg = $("share-msg"), done = function () { msg.textContent = "Link kopiert. Jetzt in eine Nachricht einfügen."; };
+    var fallback = function () {
+      var ta = el("textarea"); ta.value = link; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { msg.textContent = link; }
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, fallback); else fallback();
+  });
+
+  document.querySelectorAll('#buyer input').forEach(function (i) {
+    i.checked = i.value === state.buyer;
+    i.addEventListener("change", function () { state.buyer = i.value; save(); render(); });
+  });
+  $("reset").addEventListener("click", function () {
+    state = { assign: {}, mult: {}, buyer: "split", packs: {}, checked: { L: {}, A: {} } }; save();
+    document.querySelectorAll('#buyer input').forEach(function (i) { i.checked = i.value === "split"; });
+    renderDoughs(); render();
+  });
+  renderDoughs(); render();
+  window.__planer = { compute: compute, state: state };
+})();
+</script>
+</body>
+</html>
